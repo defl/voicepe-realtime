@@ -40,6 +40,12 @@ SPEAKER_FIXTURE_NAMES = frozenset({
 # entry to be in use somewhere in the scanned sources, so a real name cannot be
 # parked here ahead of the fixture that would spend it.
 NON_NAME_LITERALS = {
+    'Big Garage Door': 'fictional device name in the confirm_entities fixtures (tests/test_confirm_entities.py)',
+    'Ember Bed': 'fictional device name in the confirm_entities fixtures (tests/test_confirm_entities.py)',
+    'Lounge': 'fictional room in the confirm_entities fixtures (tests/test_confirm_entities.py)',
+    'Lounge Fireplace Flame': 'fictional device name in the confirm_entities fixtures (tests/test_confirm_entities.py)',
+    'Study': 'fictional room in the confirm_entities fixtures (tests/test_confirm_entities.py)',
+    'Study Spots': 'fictional device name in the confirm_entities fixtures (tests/test_confirm_entities.py)',
     'Door': 'fictional device name in the router-structure fixtures (tests/test_router_structure.py)',
     'Gate': 'fictional device name in the router-structure fixtures (tests/test_router_structure.py)',
     'Hall': 'fictional room in the router-structure fixtures (tests/test_router_structure.py)',

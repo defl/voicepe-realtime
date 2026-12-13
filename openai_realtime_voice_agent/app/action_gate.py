@@ -94,6 +94,24 @@ def _names_the_target(spoken: str, entity_name: str) -> bool:
     return len(name) >= 2 and 2 * len(name) >= len(said)
 
 
+# Intents that start, open or heat something. Turning off is never held.
+_START_INTENTS = _OPEN_INTENTS | {"HassToggle", "HassClimateSetTemperature", "HassClimateSetHvacMode"}
+# Asked in turn to tell "no such area" from "nothing of that domain there".
+_AREA_PROBE_DOMAINS = ("light", "sensor", "binary_sensor", "switch")
+
+
+def parse_confirm_entities(entries: Iterable[str]) -> Dict[str, List[str]]:
+    """``entity_id=alias|alias`` entries -> {entity_id: [normalised alias]}."""
+    guarded: Dict[str, List[str]] = {}
+    for entry in entries or ():
+        entity_id, _, aliases = str(entry).partition("=")
+        entity_id = entity_id.strip().lower()
+        if not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity_id):
+            raise ValueError(f"confirm_entities: not an entity id: {entity_id!r}")
+        guarded[entity_id] = [a for a in map(_normalise_target_words, aliases.split("|")) if a]
+    return guarded
+
+
 def _as_list(value: Any) -> List[str]:
     if value is None:
         return []
@@ -188,6 +206,26 @@ class EntityDirectory:
         await self._refresh()
         return [e for e in self._entities if e.domain == domain]
 
+    async def all(self) -> List[EntityInfo]:
+        await self._refresh()
+        return list(self._entities)
+
+    async def area_may_hold(self, area: str, entity_id: str) -> bool:
+        """False only when Home Assistant knows the area and the entity is not in it."""
+        if self._fetch_area is None:
+            return True
+        domain = entity_id.split(".", 1)[0]
+        try:
+            found = await self._fetch_area(area, domain)
+            if found:
+                return entity_id in {str(e) for e in found}
+            for probe in _AREA_PROBE_DOMAINS:
+                if probe != domain and await self._fetch_area(area, probe):
+                    return False
+        except Exception as e:
+            logger.debug("area lookup failed for %s: %r", area, e)
+        return True
+
     async def lookup_area(self, area: str, domain: str) -> List[EntityInfo]:
         """Return entities HA itself assigns to an area, when that API is available."""
         await self._refresh()
@@ -212,7 +250,9 @@ class ActionGate:
         tool_descriptions: Optional[Dict[str, str]] = None,
         window_s: float = 30.0,
         clock: Callable[[], float] = time.monotonic,
+        confirm_entities: Iterable[str] = (),
     ):
+        self.guarded = parse_confirm_entities(confirm_entities)
         requested = {r.strip().lower() for r in rules if r and r.strip()}
         # An unknown word ("doors", "valve") used to be accepted silently and
         # guarded nothing; say so at startup (#82).
@@ -232,7 +272,7 @@ class ActionGate:
 
     @property
     def enabled(self) -> bool:
-        return bool(self.rules or self.extra_tools)
+        return bool(self.rules or self.extra_tools or self.guarded)
 
     async def reconcile_arguments(self, function_name: str, arguments: Optional[dict]) -> Dict[str, Any]:
         """Correct stale HA target constraints when the named entity is unambiguous.
@@ -393,6 +433,48 @@ class ActionGate:
             return "alarm"
         return ""
 
+    async def _guarded_target(self, intent: str, args: dict) -> str:
+        """The name of a guarded entity this call could start, or "".
+
+        Fails closed: a call is let through only when its domain, device class,
+        exact name or area shows that it cannot reach a guarded entity.
+        """
+        if not self.guarded or intent not in _START_INTENTS:
+            return ""
+        if intent == "HassSetPosition":
+            try:
+                if float(args.get("position", 100)) <= 0:
+                    return ""
+            except (TypeError, ValueError):
+                pass
+        entities = await self.directory.all()
+        by_id = {e.entity_id: e for e in entities}
+        domains = {d.strip().lower() for d in _as_list(args.get("domain")) if d.strip()}
+        classes = {c.strip().lower() for c in _as_list(args.get("device_class")) if c.strip()}
+        areas = [a for a in _as_list(args.get("area")) if a.strip()]
+        said = _normalise_target_words(args.get("name"))
+        for entity_id, aliases in self.guarded.items():
+            entity = by_id.get(entity_id)
+            label = entity.name if entity else entity_id
+            if domains and entity_id.split(".", 1)[0] not in domains:
+                continue
+            if classes and entity and entity.device_class and entity.device_class.lower() not in classes:
+                continue
+            if said:
+                if said in aliases or said == _normalise_target_words(label):
+                    return label
+                # Another entity's exact name is that entity. Any other name may
+                # be an alias this add-on cannot see.
+                if not any(_normalise_target_words(e.name) == said for e in entities):
+                    return label
+            elif areas:
+                for area in areas:
+                    if await self.directory.area_may_hold(area, entity_id):
+                        return label
+            else:
+                return label
+        return ""
+
     async def check(self, function_name: str, arguments: Optional[dict]) -> GateDecision:
         args = dict(arguments or {})
         canonical_name = _canonical_tool_name(function_name)
@@ -413,6 +495,9 @@ class ActionGate:
                 return GateDecision(True, f"ask the agent to: {question[:120]}", "agent_request")
             return GateDecision(False)
         if canonical_name.startswith("Hass"):
+            guarded = await self._guarded_target(canonical_name, args)
+            if guarded:
+                return GateDecision(True, f"open or turn on {args.get('name') or guarded}", "confirm_entities")
             domains = _as_list(args.get("domain"))
             classes = _as_list(args.get("device_class"))
             name = str(args.get("name") or "")

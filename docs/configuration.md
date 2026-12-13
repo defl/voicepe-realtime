@@ -119,6 +119,7 @@ network.
 | `device_token` | *(empty)* | Shared secret each Voice PE must present (the firmware's `va_token`). Empty = any host on your network can connect; the add-on logs a warning. |
 | `device_auth` | `auto` | `auto` = require the token once one is set; `permissive` = accept devices without it but log them (use while reflashing); `enforce` = require it; `off` = never check. `enforce`/`permissive` without a token fall back to `off` with a warning. |
 | `confirm_actions` | `lock,garage,gate,door,alarm` | Actions that run only after a spoken yes, enforced in the add-on: `lock` (unlocking), `garage`, `gate`, `door` (opening those covers), `alarm` (any alarm-panel action). Empty = no confirmations. |
+| `confirm_entities` | *(empty)* | Single entities that need a spoken yes to start, open or heat, as `entity_id=alias\|alias` entries separated by commas, e.g. `climate.fireplace=fireplace\|fire,cover.garage=garage door`. Covers what `confirm_actions` cannot: any domain, aliases, and whole-area calls that would reach the entity. Asks when in doubt, also when Home Assistant cannot be read. Turning off never asks. |
 | `confirm_tools` | *(hidden)* | Extra tool names (e.g. an exposed script) that always need confirmation. |
 | `device_allowlist` | *(hidden)* | Comma-separated IPs or networks (e.g. `192.0.2.10/32`) allowed to connect at all. Works without reflashing. |
 | `guest_mode_entity` | *(hidden)* | An `input_boolean` or switch; while it is on, nothing about wakes is stored. |

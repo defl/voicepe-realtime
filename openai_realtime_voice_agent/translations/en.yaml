@@ -306,6 +306,13 @@ configuration:
       covers), alarm (any alarm panel action). The action only runs after you
       answer the assistant's yes/no question. Enforced below the model. Empty
       = no confirmations.
+  confirm_entities:
+    name: "🔐 Safety · Devices that need a spoken yes"
+    description: >-
+      Comma-separated entity_id=alias|alias entries, for example
+      climate.fireplace=fireplace|fire. Starting, opening or heating one of these
+      always asks first; turning it off never does. List the aliases you gave it
+      in Home Assistant, because the add-on cannot read them. Empty = none.
   slow_tool_ack:
     name: "💬 Conversation · Acknowledge slow lookups"
     description: >-

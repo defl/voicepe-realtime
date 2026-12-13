@@ -62,6 +62,7 @@ LOG_TRANSCRIPTS=$(bashio::config 'log_transcripts')
 DEVICE_TOKEN=$(bashio::config 'device_token')
 DEVICE_AUTH=$(bashio::config 'device_auth')
 CONFIRM_ACTIONS=$(bashio::config 'confirm_actions')
+CONFIRM_ENTITIES=$(bashio::config 'confirm_entities')
 SLOW_TOOL_ACK=$(bashio::config 'slow_tool_ack')
 SPEAK_ERRORS=$(bashio::config 'speak_errors')
 TTS_STYLE=$(bashio::config 'tts_style')
@@ -120,6 +121,7 @@ export LOG_TRANSCRIPTS
 export DEVICE_TOKEN
 export DEVICE_AUTH
 export CONFIRM_ACTIONS
+export CONFIRM_ENTITIES
 export SLOW_TOOL_ACK
 export SPEAK_ERRORS
 export TTS_STYLE

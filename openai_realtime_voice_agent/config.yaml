@@ -171,6 +171,9 @@ options:
   device_auth: "auto"
   # Actions that need a spoken yes before they run, enforced below the model.
   confirm_actions: "lock,garage,gate,door,alarm"
+  # Entities whose start always needs a spoken yes, as entity_id=alias|alias
+  # entries separated by commas (app/action_gate.py).
+  confirm_entities: ""
   # One short "One moment." when a slow lookup is still running after ~1 s.
   slow_tool_ack: true
   # Explain rate limits / failed responses out loud on a turn you started.
@@ -262,6 +265,7 @@ schema:
   device_token: password
   device_auth: "list(auto|enforce|permissive|off)"
   confirm_actions: str
+  confirm_entities: str
   slow_tool_ack: bool
   speak_errors: bool
   tts_style: str

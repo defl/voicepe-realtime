@@ -111,7 +111,8 @@ it) is in the
   you say is not written to the log.
 - **Confirmations** (`confirm_actions`): unlocking, opening garage doors, gates
   and doors, and any alarm-panel action run only after a spoken yes, enforced
-  in the add-on.
+  in the add-on. `confirm_entities` adds single devices of any kind, such as a
+  fireplace, with the aliases you call them by.
 - **Device token** (`device_token`, recommended): without one, any host on your
   network can open a session. Set it with `device_auth: permissive`, flash each
   device with the same `va_token`, then switch `device_auth` back to `auto`.

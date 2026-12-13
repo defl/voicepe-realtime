@@ -982,12 +982,14 @@ class Application:
         self.action_gate = ActionGate(
             rules=_env_list("CONFIRM_ACTIONS", "lock,garage,gate,door,alarm"),
             extra_tools=_env_list("CONFIRM_TOOLS"),
+            confirm_entities=_env_list("CONFIRM_ENTITIES"),
             directory=EntityDirectory(self._fetch_ha_states, self._fetch_ha_area_entities),
         )
         if self.action_gate.enabled:
             logger.info(
                 f"🔐 confirmation required for: {sorted(self.action_gate.rules)}"
                 + (f" + tools {sorted(self.action_gate.extra_tools)}" if self.action_gate.extra_tools else "")
+                + (f" + entities {sorted(self.action_gate.guarded)}" if self.action_gate.guarded else "")
             )
         self.websocket_handler.enrollment_conductor = self.enrollment_conductor
 
