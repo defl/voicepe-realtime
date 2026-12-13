@@ -48,6 +48,7 @@ def build(name: str, files: list) -> dict:
         # recording can be undone by renaming the backup back.
         os.replace(out, f"{out}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
     json.dump({"name": name, "embedding": c.tolist(), "chunks": len(vecs)}, open(out, "w"))
+    voiceprint.forget_cached_prints()
     return {"ok": True, "chunks": len(vecs), "path": out}
 
 

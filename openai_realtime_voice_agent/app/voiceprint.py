@@ -66,6 +66,12 @@ def _load_prints() -> dict:
     return out
 
 
+def forget_cached_prints() -> None:
+    """Read the prints again at the next wake: one was added or replaced."""
+    global _prints
+    _prints = None
+
+
 def available() -> bool:
     return _load_extractor() is not None and bool(_load_prints())
 
