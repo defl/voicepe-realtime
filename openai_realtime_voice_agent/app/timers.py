@@ -34,6 +34,26 @@ RING_AUTO_OFF_S = 120  # stop ringing after 2 min if nobody silences it
 ANNOUNCE_GRACE_S = 60  # spoken announcement first; ring only if unacknowledged
 
 
+def _ring_delay_s() -> float:
+    """Seconds between the spoken line and the bell (TIMER_RING_DELAY_SECONDS).
+
+    At most 60: the firmware hears "stop" for that long after the line."""
+    try:
+        return min(60.0, max(0.0, float(os.environ["TIMER_RING_DELAY_SECONDS"])))
+    except (KeyError, ValueError):
+        return ANNOUNCE_GRACE_S
+
+
+def _done_line(name: str, owner: str = "") -> str:
+    """What is said when a timer ends: TIMER_DONE_MESSAGE, or the stock line."""
+    timer = f"{name} timer" if name else "timer"
+    custom = os.environ.get("TIMER_DONE_MESSAGE", "").strip()
+    if custom:
+        return custom.replace("{timer}", timer)
+    line = f"{owner}, your {timer} is done." if owner else f"your {timer} is done."
+    return line[0].upper() + line[1:]
+
+
 def _ring_entity(device_id: str, allow_legacy: bool = True) -> str:
     mappings = os.environ.get("TIMER_RING_ENTITIES", "")
     for mapping in mappings.split(","):
@@ -101,7 +121,6 @@ class TimerRegistry:
         # The sentence supplies "timer": a default "timer 3", a bare "timer"
         # and a "pasta timer" label would say it twice ("your timer timer").
         name = re.sub(r"(?:^|\s+)timer(?:\s+\d+)?$", "", label.strip(), flags=re.I).strip()
-        nice = f"{name} " if name else ""
         logger.info(f"⏰ timer {tid} ({spoken_for_log(label)}, owner={owner or '-'}) expired")
         # 1. One personal spoken announcement (no nagging nudges). A wake,
         # button or "stop" from here on, during the line too, acknowledges it.
@@ -109,16 +128,13 @@ class TimerRegistry:
         announced = False
         if self.announcer is not None:
             try:
-                who = f"{owner.capitalize()}, y" if owner else "Y"
-                announced = await self.announcer(
-                    f"{who}our {nice}timer is done.", t["device_id"]
-                )
+                announced = await self.announcer(_done_line(name, owner), t["device_id"])
             except Exception as e:
                 logger.warning(f"⚠️ timer announcement failed: {e!r}")
         # 2. Grace: a wake, button or "stop" on the originating device
         # acknowledges it.
         if announced:
-            await asyncio.sleep(ANNOUNCE_GRACE_S)
+            await asyncio.sleep(_ring_delay_s())
             if self.last_wake is not None and self.last_wake(t["device_id"]) > t0:
                 logger.info(f"⏰ timer {tid} acknowledged — no ring")
                 self._timers.pop(tid, None)

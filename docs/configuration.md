@@ -79,6 +79,8 @@ Two places hold configuration:
 | `wake_sound_entity` | *(empty)* | The device's wake-chime switch entity. When set, the chime is auto-muted during enrollment sessions so the coach's instructions stay audible. |
 | `timer_ring_entity` | *(empty)* | The exposed `switch.<device>_timer_ringing` entity for the physical timer bell. Empty = voice timers unavailable (the assistant will say so). Timer speech always returns to the device that created the timer. |
 | `timer_ring_entities` | *(empty)* | For one add-on serving several devices: each device's own bell, as `device_id=entity_id` pairs, e.g. `kitchen=switch.kitchen_timer_ringing,office=switch.office_timer_ringing`. |
+| `timer_ring_delay_seconds` | `60` | Seconds from the spoken line to the bell, unless somebody answers first (0-60). |
+| `timer_done_message` | *(empty)* | What is said when a timer ends; `{timer}` becomes e.g. `pasta timer`. Use the word "stop" only within the first two seconds of the line: the firmware ignores it there, later the device can hear itself and acknowledge its own timer. Empty = "Your pasta timer is done." |
 | `instance_name` | *(empty)* | Sensor prefix, e.g. `kitchen` → `sensor.voicepe_kitchen_*`. Also sent to your agent as the `room` (next to the asking `device_id`). Empty = `device`. |
 | `enrollment_phrase` | `hey leonard` | The wake phrase the enrollment coach asks you to repeat. **Set this to the wake word you actually use / plan to train.** |
 | `enrollment_tts_voice` | `fable` | The voice of the enrollment coach (any OpenAI `/v1/audio/speech` voice). |

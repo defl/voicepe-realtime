@@ -120,6 +120,11 @@ options:
   # Per-device timer ring switches for a shared multi-device add-on, formatted
   # as device_id=entity_id entries separated by commas.
   timer_ring_entities: ""
+  # Seconds from the spoken line to the bell, unless somebody answers first.
+  timer_ring_delay_seconds: 60
+  # Spoken when a timer ends; {timer} becomes e.g. "pasta timer". Empty = the
+  # stock line.
+  timer_done_message: ""
   # Sensor entity prefix: sensor.voicepe_<instance_name>_* (empty = "device")
   instance_name: ""
   # Enrollment (fork): the wake phrase the audio coach asks for, and the TTS
@@ -217,6 +222,8 @@ schema:
   wake_sound_entity: str
   timer_ring_entity: str
   timer_ring_entities: str
+  timer_ring_delay_seconds: int(0,60)
+  timer_done_message: str
   instance_name: str
   enrollment_phrase: str
   enrollment_tts_voice: str

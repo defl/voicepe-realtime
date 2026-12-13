@@ -98,6 +98,17 @@ class TestTimerTargeting(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(said, ["Your timer is done.", "Your pasta timer is done.",
                                 "Your timer is done.", "Your tea timer is done."])
 
+    def test_the_line_and_the_delay_can_be_set(self):
+        with patch.dict(os.environ, {"TIMER_DONE_MESSAGE": "Say stop: your {timer} is done.", "TIMER_RING_DELAY_SECONDS": "10"}):
+            self.assertEqual(timers._done_line("pasta"), "Say stop: your pasta timer is done.")
+            self.assertEqual(timers._done_line(""), "Say stop: your timer is done.")
+            self.assertEqual(timers._ring_delay_s(), 10)
+        with patch.dict(os.environ, {"TIMER_DONE_MESSAGE": "", "TIMER_RING_DELAY_SECONDS": "900"}):
+            self.assertEqual(timers._done_line("tea", "sam"), "Sam, your tea timer is done.")
+            self.assertEqual(timers._ring_delay_s(), 60)
+        with patch.dict(os.environ, {"TIMER_RING_DELAY_SECONDS": "null"}):
+            self.assertEqual(timers._ring_delay_s(), timers.ANNOUNCE_GRACE_S)
+
     async def test_tools_cannot_see_or_cancel_other_rooms(self):
         first = self.registry.set_timer(60, "tea", device_id="kitchen")
         second = self.registry.set_timer(60, "coffee", device_id="office")

@@ -648,6 +648,17 @@ configuration:
     description: >-
       For one shared multi-device add-on, map each device id to its timer switch:
       kitchen=switch.kitchen_timer_ringing,office=switch.office_timer_ringing.
+  timer_ring_delay_seconds:
+    name: "🧩 Fork · Timer: seconds until the bell"
+    description: >-
+      How long after the spoken line the bell starts, unless you say "stop",
+      press the button or wake the device first.
+  timer_done_message:
+    name: "🧩 Fork · Timer: what is said when it ends"
+    description: >-
+      {timer} becomes for example "pasta timer". Only use the word "stop" at the
+      very start of the line: later in it the device can hear itself and
+      acknowledge its own timer. Empty = "Your pasta timer is done."
   enrollment_phrase:
     name: "🧩 Fork · Enrollment wake phrase"
     description: >-

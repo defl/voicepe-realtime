@@ -149,7 +149,8 @@ Setup: set **`timer_ring_entity`** to your device's exposed
 `switch.<device>_timer_ringing` entity. For a shared multi-device add-on, use
 **`timer_ring_entities`** with `device_id=entity_id` entries separated by commas.
 Without either setting, the assistant will say timers are unavailable. Timers survive
-the hourly session refresh but not add-on restarts.
+the hourly session refresh but not add-on restarts. `timer_ring_delay_seconds`
+shortens the 60-second window and `timer_done_message` changes the line.
 
 ## 7. Speaker awareness & voice enrollment
 
