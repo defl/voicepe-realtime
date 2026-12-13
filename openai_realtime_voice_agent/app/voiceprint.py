@@ -23,6 +23,9 @@ MODEL_PATH = os.environ.get("VOICEPRINT_MODEL", "/opt/voiceprint/embedder.onnx")
 PRINTS_DIR = "/share/voice-prints"
 MATCH_THRESHOLD = 0.40      # >= : that person
 UNCERTAIN_THRESHOLD = 0.28  # between: uncertain; below: unknown (guest)
+# With a household list, the best print must also beat the runner-up by this
+# much: two similar voices (siblings) otherwise swap names on a hair.
+RUNNER_UP_MARGIN = 0.05
 SAMPLE_RATE = 16000
 
 _extractor = None
@@ -112,8 +115,10 @@ def _voiced_only(pcm16: bytes) -> bytes:
     return (keep * 32768).astype(np.int16).tobytes()
 
 
-def identify(pcm16: bytes) -> Tuple[str, Optional[str], float]:
-    """Returns (level, name, score): level in {match, uncertain, unknown, unavailable}."""
+def identify(pcm16: bytes, margin: float = 0.0) -> Tuple[str, Optional[str], float]:
+    """Returns (level, name, score): level in {match, uncertain, unknown, unavailable}.
+
+    A best score less than ``margin`` above the runner-up is only uncertain."""
     voiced = _voiced_only(pcm16)
     # Guard on VOICED duration — below it, defer to the pitch fallback rather
     # than embed unreliable audio (validated: short-clip embeddings are noisy).
@@ -124,12 +129,14 @@ def identify(pcm16: bytes) -> Tuple[str, Optional[str], float]:
     v = embed(pcm16)
     if v is None or not prints:
         return "unavailable", None, 0.0
-    best_name, best = None, -1.0
+    best_name, best, second = None, -1.0, -1.0
     for name, c in prints.items():
         score = float(np.dot(v, c))
         if score > best:
-            best_name, best = name, score
-    if best >= MATCH_THRESHOLD:
+            best_name, best, second = name, score, best
+        elif score > second:
+            second = score
+    if best >= MATCH_THRESHOLD and best - second >= margin:
         return "match", best_name, best
     if best >= UNCERTAIN_THRESHOLD:
         return "uncertain", best_name, best

@@ -164,6 +164,13 @@ configuration:
       mishears you in a noisy environment.
 
   # --- 🏠 Home Assistant ---
+  household_speakers:
+    name: "🗣️ Speakers · Household members"
+    description: >-
+      Comma-separated first names of everyone to recognize. Each person then
+      says "train my voice" once. Only an enrolled voice print names anyone,
+      and only recognized people can change the voice memory. Use this instead
+      of the two voice-type names below.
   speaker_male_name:
     name: "🗣️ Speakers · Male voice name"
     description: >-

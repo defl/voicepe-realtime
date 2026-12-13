@@ -18,7 +18,7 @@ from app.web_search_tool import get_web_search_tool_definition, create_web_searc
 from app.audio_recording_service import AudioRecordingService
 from app.session_manager import SessionManager
 from app.websocket_handler import WebSocketHandler
-from app.speaker_context import SpeakerProbe
+from app.speaker_context import SpeakerProbe, configured_speakers, household_speakers, print_key
 from app.timers import TimerRegistry, get_timer_tool_definitions, register_timer_tools
 from app.announce_http import start_announce_server
 from app.live_tasks import deliver_external_result
@@ -595,6 +595,8 @@ class SafeRealtimeLLMService(GuardedToolsMixin, OpenAIRealtimeLLMService):
 
 class Application:
     """Main application class using Pipecat."""
+
+    household_speakers: list = []
     
     def __init__(self):
         """Initialize application."""
@@ -919,6 +921,9 @@ class Application:
         # Speaker probes are created per connection when a session starts.
         self.speaker_male_name = speaker_male_name
         self.speaker_female_name = speaker_female_name
+        self.household_speakers = household_speakers()
+        if self.household_speakers:
+            logger.info(f"🗣️ Voice prints name {len(self.household_speakers)} configured people; pitch names nobody")
         self.male_only_tools = male_only_tools
         if speaker_male_name or speaker_female_name:
             logger.info(
@@ -969,7 +974,7 @@ class Application:
             # 2026-10-07, retriggered the device's own wake word, and the
             # resulting new wake cancelled the answer.
             silent_ack_tools=_env_list("ACK_SILENT_TOOLS", ",".join(DEFAULT_SILENT_ACK_TOOLS)),
-            names=(speaker_male_name, speaker_female_name),
+            names=configured_speakers(),
         )
         self.speak_errors = _env_bool("SPEAK_ERRORS", True)
         self._last_error_spoken = {}
@@ -1017,14 +1022,12 @@ class Application:
                     "there wasn't enough clear speech. Say 'train my voice' to try again.")
                 return
             logger.info(f"🪪 voice print built for '{person}' ({result['chunks']} chunks) → {result['path']}")
-            known = {n.strip().lower() for n in (
-                os.environ.get("SPEAKER_MALE_NAME", ""), os.environ.get("SPEAKER_FEMALE_NAME", "")) if n.strip()}
-            if person.lower() in known:
+            if print_key(person) in {print_key(n) for n in configured_speakers()}:
                 await self.enrollment_conductor._say(
                     f"Your voice print is ready, {person.capitalize()}. I'll recognize you from now on.")
             else:
                 logger.warning(
-                    f"⚠️ '{person}' is enrolled but not in speaker_male_name/speaker_female_name — "
+                    f"⚠️ '{person}' is enrolled but not in household_speakers or a speaker name — "
                     "recognition inactive until the add-on configuration names this person")
                 await self.enrollment_conductor._say(
                     f"Your voice print is built, {person.capitalize()} — one more step: add your name "
@@ -1142,7 +1145,7 @@ class Application:
         self._install_live_cost_controls()
         if self.voice_runtime == LIVE and self.live_config is not None and self.live_config.router:
             from app.live_router import HaIntentRecognizer, set_known_names
-            set_known_names([speaker_male_name, speaker_female_name])
+            set_known_names(configured_speakers())
             self.ha_intents = HaIntentRecognizer(os.environ.get("SUPERVISOR_TOKEN", ""))
             spawn(self.ha_intents.warm(), "ha-intents-warm")
             # What the home has and where each satellite is, from Home
@@ -1639,7 +1642,7 @@ class Application:
             all_tools.append(get_web_search_tool_definition())
 
         # Voice enrollment tool (fork): guided voice-training capture.
-        all_tools.append(get_enrollment_tool_definition())
+        all_tools.append(get_enrollment_tool_definition(self.household_speakers))
         all_tools.append(get_false_alarm_tool_definition())
         all_tools.extend(get_timer_tool_definitions())
         all_tools.extend(get_memory_tool_definitions())
@@ -2023,9 +2026,9 @@ class Application:
         service.denied_tool_patterns = profile.denied_tool_patterns if profile is not None else []
         if service.denied_tool_patterns:
             logger.info(f"⛔ tools denied on {connection.device_id}: {service.denied_tool_patterns}")
-        if self.speaker_male_name or self.speaker_female_name:
+        if self.speaker_male_name or self.speaker_female_name or self.household_speakers:
             connection.speaker_probe = SpeakerProbe(
-                self.speaker_male_name, self.speaker_female_name
+                self.speaker_male_name, self.speaker_female_name, self.household_speakers
             )
             connection.speaker_probe.device_id = connection.device_id
             service.speaker_probe = connection.speaker_probe
@@ -2054,7 +2057,7 @@ class Application:
 
         service.register_function(
             "voice_enrollment", create_enrollment_tool_handler(
-                self.enrollment_conductor, connection.device_id, _current_speaker_name
+                self.enrollment_conductor, connection.device_id, _current_speaker_name, self.household_speakers
             ),
         )
         logger.info("✅ Registered voice_enrollment tool handler")

@@ -19,7 +19,7 @@ import os
 import re
 import time
 import wave
-from typing import Any, Awaitable, Callable, Dict, Optional, TYPE_CHECKING
+from typing import Any, Awaitable, Callable, Dict, Optional, Sequence, TYPE_CHECKING
 
 import httpx
 
@@ -181,7 +181,26 @@ def create_false_alarm_tool_handler(store, device_id: str) -> Callable[["Functio
     return false_alarm_handler
 
 
-def get_enrollment_tool_definition() -> Dict[str, Any]:
+def get_enrollment_tool_definition(household: Sequence[str] = ()) -> Dict[str, Any]:
+    """``household``: the names a session may be for; empty = any name."""
+    definition = _enrollment_tool_definition()
+    if household:
+        definition["description"] = (
+            "Start or stop a guided voice-training (enrollment) recording session for one "
+            "household member. Use when someone asks to train, teach, or enroll their voice. "
+            "Pass person: the listed name that sounds like the one they said. If they named "
+            "nobody, ask whose voice it is first; never guess from the voice. Then follow the "
+            "returned protocol exactly. Recording captures everything the microphone hears "
+            "until stopped."
+        )
+        definition["parameters"]["properties"]["person"] = {
+            "type": "string", "enum": list(household),
+            "description": "Whose voice is recorded. Needed for start.",
+        }
+    return definition
+
+
+def _enrollment_tool_definition() -> Dict[str, Any]:
     return {
         "type": "function",
         "name": "voice_enrollment",
@@ -223,6 +242,7 @@ def create_enrollment_tool_handler(
     conductor: "EnrollmentConductor",
     device_id: str,
     get_speaker_name: Optional[Callable[[], Optional[str]]] = None,
+    household: Sequence[str] = (),
 ) -> Callable[["FunctionCallParams"], Awaitable[None]]:
     async def enrollment_tool_handler(params: "FunctionCallParams") -> None:
         args = params.arguments or {}
@@ -233,6 +253,15 @@ def create_enrollment_tool_handler(
                 if conductor.running:
                     await params.result_callback({"status": "a session is already running"})
                     return
+                if household:
+                    # A wrong name would replace somebody else's voice print.
+                    listed = {name.lower(): name for name in household}
+                    if person.lower() not in listed:
+                        await params.result_callback({"error": (
+                            f"Nothing was started: ask whose voice it is ({', '.join(household)}), "
+                            "then call start again with that name as person.")})
+                        return
+                    person = listed[person.lower()]
                 if not person and get_speaker_name is not None:
                     # The voice verdict races this tool call (the probe needs
                     # ~3 s of mic audio) — wait for it briefly instead of asking

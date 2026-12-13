@@ -18,8 +18,10 @@ zero overhead beyond an attribute check per audio frame).
 """
 import asyncio
 import logging
+import os
+import re
 import time
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable, List, Optional, Sequence
 
 from .speaker_gender import FEMALE_MIN_HZ, MALE_MAX_HZ, classify_gender
 from . import voiceprint
@@ -40,12 +42,33 @@ VERDICT_TTL_SECONDS = 120.0
 PITCH_NAME_MARGIN_HZ = 15.0
 
 
+def household_speakers() -> List[str]:
+    """The names in the ``household_speakers`` option, in order."""
+    names = (n.strip() for n in os.environ.get("HOUSEHOLD_SPEAKERS", "").split(","))
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def configured_speakers() -> List[str]:
+    """Every name recognition may use: the list plus the two voice-type names."""
+    names = household_speakers() + [
+        os.environ.get(key, "").strip() for key in ("SPEAKER_MALE_NAME", "SPEAKER_FEMALE_NAME")]
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def print_key(name: Optional[str]) -> str:
+    """A name as the enrollment files spell it."""
+    return re.sub(r"[^a-z0-9_]+", "", (name or "").strip().lower().replace(" ", "_"))
+
+
 class SpeakerProbe:
     """Captures post-wake audio and classifies the speaker's voice type."""
 
-    def __init__(self, male_name: str, female_name: str):
+    def __init__(self, male_name: str, female_name: str, household: Sequence[str] = ()):
         self.male_name = male_name
         self.female_name = female_name
+        # With a household list only a voice print names anyone: pitch cannot
+        # tell several people apart, and reads a child as a woman.
+        self.household = list(household)
         # The device this probe listens on (names its speaker sensor).
         self.device_id: Optional[str] = None
         self._buf = bytearray()
@@ -62,7 +85,7 @@ class SpeakerProbe:
 
     @property
     def enabled(self) -> bool:
-        return bool(self.male_name or self.female_name)
+        return bool(self.male_name or self.female_name or self.household)
 
     def name_for(self, label: str) -> Optional[str]:
         if label == "male":
@@ -76,6 +99,8 @@ class SpeakerProbe:
         raised question reads as the other voice type (seen at 210 Hz), so pitch
         names someone only where nothing contradicts it: the uncertain voice
         print points to the same person, or no voice print is enrolled."""
+        if self.household:
+            return None
         if MALE_MAX_HZ - PITCH_NAME_MARGIN_HZ < f0 < FEMALE_MIN_HZ + PITCH_NAME_MARGIN_HZ:
             return None
         name = self.name_for(label)
@@ -99,7 +124,10 @@ class SpeakerProbe:
 
     def memory_author(self) -> Optional[str]:
         """Who a memory note is from. A household voice type may still change
-        notes (a convenience check) when the voice check can't say who it is."""
+        notes (a convenience check) when the voice check can't say who it is,
+        unless a household list asks for voice prints."""
+        if self.household:
+            return self.verdict_name()
         return self.verdict_name() or (
             "a household member" if self.gate_speaker() in ("male", "female") else None)
 
@@ -176,7 +204,8 @@ class SpeakerProbe:
 
         Returns (label, name, f0_or_score, voiced_or_level)."""
         try:
-            level, name, score = voiceprint.identify(data)
+            level, name, score = voiceprint.identify(
+                data, voiceprint.RUNNER_UP_MARGIN if self.household else 0.0)
         except Exception as e:
             logger.warning(f"⚠️ voiceprint identify failed: {e!r}")
             level, name, score = "unavailable", None, 0.0
@@ -188,7 +217,8 @@ class SpeakerProbe:
             elif nl == (self.female_name or "").lower():
                 label, name = "female", self.female_name
             else:
-                label = "match"  # enrolled non-household print
+                label = "match"  # a listed person, or an enrolled non-household print
+                name = next((n for n in self.household if print_key(n) == print_key(name)), name)
             return label, name, score, "voiceprint"
         # Live wake audio still scores far below enrollment audio for the same
         # speaker (observed 0.48 then 0.22 for a verified household member) —
@@ -201,7 +231,7 @@ class SpeakerProbe:
             return label, self._pitch_name(level, name, label, f0), f0, f"pitch(vp={level}:{score:.2f})"
         if level in ("unknown", "uncertain"):
             return level, name if level == "uncertain" else None, score, "voiceprint"
-        return label, self.name_for(label), f0, "pitch"
+        return label, None if self.household else self.name_for(label), f0, "pitch"
 
     async def _classify(self, data: bytes, generation: Optional[int] = None) -> None:
         try:
@@ -265,7 +295,8 @@ def verdict_text(probe: "SpeakerProbe", label: str, name: Optional[str], f0: flo
             f"[voice check] The current speaker's voice matches {name}. "
             f"Address them accordingly."
         )
-    other = " or ".join(n for n in (probe.male_name, probe.female_name) if n)
+    other = " or ".join(n for n in dict.fromkeys(
+        (*probe.household, probe.male_name, probe.female_name)) if n)
     return (
         f"[voice check] The current speaker's voice was not confidently matched "
         f"(possibly {other}, possibly someone else). Stay neutral: no names, no sir/ma'am."

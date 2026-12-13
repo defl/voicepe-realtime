@@ -362,15 +362,16 @@ class SensorPublisher:
                               "chunks": d.get("chunks", 0)})
             except Exception:
                 continue
-        configured = [n for n in (os.environ.get("SPEAKER_MALE_NAME", ""),
-                                  os.environ.get("SPEAKER_FEMALE_NAME", "")) if n.strip()]
+        from .speaker_context import configured_speakers, print_key
+        configured = configured_speakers()
+        keys = {print_key(n) for n in configured}
         self._post(f"sensor.voicepe_{_INST}_voice_prints", len(names), {
             "friendly_name": f"Voice PE {_INST} enrolled voice prints",
             "enrolled": [n["name"] for n in names],
             "chunks": {n["name"]: n["chunks"] for n in names},
             "configured_names": configured,
             "active": [n["name"] for n in names
-                       if n["name"].lower() in {c.strip().lower() for c in configured}],
+                       if print_key(n["name"]) in keys],
         })
 
     async def wake(self, device_id: Optional[str] = None):

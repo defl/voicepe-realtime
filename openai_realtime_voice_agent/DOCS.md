@@ -162,6 +162,9 @@ names anyone; the assistant stays neutral). The assistant can address people by 
 gated tool politely refuses unless the gated voice was identified. Convenience,
 not biometric security. Leave names empty to disable.
 
+For more than two people, or two of the same voice type, list them in
+`household_speakers` instead: only voice prints name anyone then.
+
 **Enrollment**: say *"train my voice"* (any similar phrasing). The paired firmware
 pins the mic open (wake/stop detection disarmed, cyan breathing LED, 10-minute cap,
 center button aborts) while an automated audio coach guides 25 varied repetitions

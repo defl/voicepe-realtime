@@ -112,6 +112,9 @@ options:
   # Voice-type (male/female) detection for a two-person household. Leave both
   # names empty to disable. male_only_tools: comma-separated tool names that
   # only execute for the male voice (convenience gate, not biometric auth).
+  # Any number of people, named by voice print only (comma-separated). Empty =
+  # the two voice-type names below.
+  household_speakers: ""
   speaker_male_name: ""
   wake_sound_entity: ""
   # Voice timers: the device's exposed "Timer ringing" switch entity; empty =
@@ -218,6 +221,7 @@ schema:
   noise_reduction: "list(off|near_field|far_field)"
   # --- 🏠 Home Assistant ---
   # --- 🗣️ Speakers (fork) ---
+  household_speakers: str
   speaker_male_name: str
   wake_sound_entity: str
   timer_ring_entity: str
