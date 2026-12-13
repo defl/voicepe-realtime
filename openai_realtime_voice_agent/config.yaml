@@ -246,6 +246,7 @@ schema:
       room: str?
       voice: str?
       tool_denylist: str?
+      extra_instructions: str?
   # --- ⚙️ Advanced ---
   websocket_port: int(1024,65535)
   session_reuse_timeout_seconds: int(0,3600)

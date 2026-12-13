@@ -1607,7 +1607,7 @@ class Application:
             if self.voice_runtime == LIVE:
                 service = self._create_live_service(connection, all_tools)
             else:
-                service = self._create_realtime_service(all_tools)
+                service = self._create_realtime_service(all_tools, connection)
             self._attach_guards(service, connection)
             logger.info(f"✅ OpenAI Service created: {type(service).__name__}")
 
@@ -1707,7 +1707,14 @@ class Application:
             + turn_admission_instructions()
         )
 
-    def _create_realtime_service(self, all_tools):
+    def _device_instructions(self, connection) -> str:
+        """``devices[].extra_instructions`` of the device on this connection."""
+        profile = (getattr(connection, "profile", None)
+                   or self._device_profile(getattr(connection, "device_id", None)))
+        extra = profile.extra_instructions if profile is not None else None
+        return f"\n\n{extra}" if extra else ""
+
+    def _create_realtime_service(self, all_tools, connection=None):
         """The OpenAI Realtime session (unchanged legacy runtime)."""
         # Create session properties with audio configuration
         from pipecat.services.openai.realtime.events import (
@@ -1778,7 +1785,7 @@ class Application:
         session_properties = SessionProperties(
             # Voice-instructed memory: standing household notes are folded
             # into the instructions at every session creation.
-            instructions=self._conversation_instructions(),
+            instructions=self._conversation_instructions() + self._device_instructions(connection),
             # Cap the reply length: bounds runaway monologues + per-response
             # output-token cost. None = unlimited (the API default "inf").
             max_output_tokens=self.max_output_tokens,

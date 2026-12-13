@@ -44,7 +44,7 @@ _INT_FIELDS = ("port", "announce_port", "follow_up_listen_seconds", "follow_up_o
                "wake_open_delay_ms", "playback_prebuffer_ms", "output_lead_buffer_ms",
                "chain_prime_ms", "utt_cushion_ms", "speaker_lead_cap_ms")
 _FLOAT_FIELDS = ("live_max_usd_per_day", "live_max_session_minutes_per_day")
-_STR_FIELDS = ("timer_ring_entity", "room", "voice", "tool_denylist")
+_STR_FIELDS = ("timer_ring_entity", "room", "voice", "tool_denylist", "extra_instructions")
 
 
 @dataclass(frozen=True)
@@ -71,6 +71,8 @@ class DeviceProfile:
     voice: Optional[str] = None
     # Tools this device may never run (comma-separated names or wildcards).
     tool_denylist: Optional[str] = None
+    # Realtime: added to the end of the shared instructions, for this device only.
+    extra_instructions: Optional[str] = None
 
     @property
     def denied_tool_patterns(self) -> List[str]:

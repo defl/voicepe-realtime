@@ -306,6 +306,7 @@ devices:
     live_max_usd_per_day: 1    # its own GPT-Live caps and ledger
     live_max_session_minutes_per_day: 20
     tool_denylist: script__garden_*,intent_script__GateOpen  # optional: never run these here
+    extra_instructions: You are in the hallway.  # optional: added to the instructions here
 ```
 
 `tool_denylist` lists tools this device may never run: comma-separated tool
@@ -314,6 +315,10 @@ without the `server__` prefix, any letter case. The device is not offered
 them, and the add-on refuses them below the model if they are called anyway.
 Useful on a test device, so a misheard trial phrase cannot run a real
 household script.
+
+`extra_instructions` is added to the end of `instructions` for this device
+only, e.g. which room it is in or what "turn on the lights" means there. It is
+guidance for the model, not enforced. Realtime runtime only.
 
 A device is recognised by the `device_id` in its URL
 (`ws://<ha-host>:8080/?device_id=hallway`, any letter case), else by its own
