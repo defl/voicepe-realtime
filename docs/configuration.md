@@ -74,6 +74,7 @@ Two places hold configuration:
 | Option | Default | Purpose / when to change |
 |---|---|---|
 | `household_speakers` | *(empty)* | Comma-separated first names of everyone to recognize, e.g. `Alex, Sam`, for any number of people. Only an enrolled voice print names someone, pitch never does, and only a matched person can change the voice memory. Voice training asks whose voice it is. Use it instead of the two names below. |
+| `voiceprint_match_score` | `0.4` | How alike a voice and a voice print must be (0.28 to 0.9) to use that name. Lower recognizes people more often but mixes them up sooner; the `speaker probe` log lines show the scores. |
 | `speaker_male_name` | *(empty)* | Name to use when a male voice is detected. Leave both name fields empty to disable speaker detection. |
 | `speaker_female_name` | *(empty)* | Name to use when a female voice is detected. |
 | `male_only_tools` | *(empty)* | Comma-separated tool names that only execute for the male voice. Enforced below the model — it can't be talked around. Convenience gating, not biometric security. |

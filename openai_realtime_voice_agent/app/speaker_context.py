@@ -293,11 +293,13 @@ def verdict_text(probe: "SpeakerProbe", label: str, name: Optional[str], f0: flo
     if name and label in ("male", "female", "match"):
         return (
             f"[voice check] The current speaker's voice matches {name}. "
-            f"Address them accordingly."
+            f"Address them accordingly. If they ask who is talking or who they are, "
+            f"they mean themselves: answer {name}."
         )
     other = " or ".join(n for n in dict.fromkeys(
         (*probe.household, probe.male_name, probe.female_name)) if n)
     return (
         f"[voice check] The current speaker's voice was not confidently matched "
-        f"(possibly {other}, possibly someone else). Stay neutral: no names, no sir/ma'am."
+        f"(possibly {other}, possibly someone else). Stay neutral: no names, no sir/ma'am. If they ask who is talking or who "
+        f"they are, they mean themselves: say you did not recognize their voice this time."
     )

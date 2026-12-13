@@ -58,6 +58,13 @@ class TestMargin(unittest.TestCase):
         self.assertEqual(self.level(0.30, voiceprint.RUNNER_UP_MARGIN), ("match", "alex"))
         self.assertEqual(self.level(0.48, 0.0), ("match", "alex"))
 
+    def test_the_match_score_is_a_setting(self):
+        for setting, level in (("0.6", "uncertain"), ("0.45", "match"), ("", "match"), ("junk", "match")):
+            with mock.patch.dict(os.environ, {"VOICEPRINT_MATCH_SCORE": setting}):
+                self.assertEqual(self.level(0.1, 0.0)[0], level, setting)
+        with mock.patch.dict(os.environ, {"VOICEPRINT_MATCH_SCORE": "0.1"}):
+            self.assertEqual(voiceprint.match_threshold(), voiceprint.UNCERTAIN_THRESHOLD)
+
 
 class TestEnrollment(unittest.IsolatedAsyncioTestCase):
     async def start(self, household, guess=None, **arguments):

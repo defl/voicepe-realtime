@@ -21,12 +21,23 @@ logger = logging.getLogger(__name__)
 
 MODEL_PATH = os.environ.get("VOICEPRINT_MODEL", "/opt/voiceprint/embedder.onnx")
 PRINTS_DIR = "/share/voice-prints"
-MATCH_THRESHOLD = 0.40      # >= : that person
+MATCH_THRESHOLD = 0.40      # >= : that person (default; see match_threshold)
 UNCERTAIN_THRESHOLD = 0.28  # between: uncertain; below: unknown (guest)
 # With a household list, the best print must also beat the runner-up by this
 # much: two similar voices (siblings) otherwise swap names on a hair.
 RUNNER_UP_MARGIN = 0.05
 SAMPLE_RATE = 16000
+
+
+
+def match_threshold() -> float:
+    """The ``voiceprint_match_score`` option, never below "uncertain"."""
+    try:
+        value = float(os.environ.get("VOICEPRINT_MATCH_SCORE", "") or MATCH_THRESHOLD)
+    except ValueError:
+        return MATCH_THRESHOLD
+    return min(max(value, UNCERTAIN_THRESHOLD), 1.0)
+
 
 _extractor = None
 _prints: Optional[dict] = None
@@ -136,7 +147,7 @@ def identify(pcm16: bytes, margin: float = 0.0) -> Tuple[str, Optional[str], flo
             best_name, best, second = name, score, best
         elif score > second:
             second = score
-    if best >= MATCH_THRESHOLD and best - second >= margin:
+    if best >= match_threshold() and best - second >= margin:
         return "match", best_name, best
     if best >= UNCERTAIN_THRESHOLD:
         return "uncertain", best_name, best

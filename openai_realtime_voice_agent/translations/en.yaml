@@ -171,6 +171,12 @@ configuration:
       says "train my voice" once. Only an enrolled voice print names anyone,
       and only recognized people can change the voice memory. Use this instead
       of the two voice-type names below.
+  voiceprint_match_score:
+    name: "🗣️ Speakers · Voice print match score"
+    description: >-
+      How alike a voice and a voice print must be (0.28 to 0.9) to use that
+      name. Lower recognizes people more often but mixes them up sooner. The
+      log shows the score of each wake as "speaker probe". Default 0.4.
   speaker_male_name:
     name: "🗣️ Speakers · Male voice name"
     description: >-

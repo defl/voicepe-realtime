@@ -4,6 +4,7 @@ set -e
 # --- 🔑 Basics ---
 OPENAI_API_KEY=$(bashio::config 'openai_api_key')
 HOUSEHOLD_SPEAKERS=$(bashio::config 'household_speakers')
+VOICEPRINT_MATCH_SCORE=$(bashio::config 'voiceprint_match_score')
 SPEAKER_MALE_NAME=$(bashio::config 'speaker_male_name')
 WAKE_SOUND_ENTITY=$(bashio::config 'wake_sound_entity')
 TIMER_RING_ENTITY=$(bashio::config 'timer_ring_entity')
@@ -82,6 +83,7 @@ fi
 # Export environment variables
 export OPENAI_API_KEY
 export HOUSEHOLD_SPEAKERS
+export VOICEPRINT_MATCH_SCORE
 export SPEAKER_MALE_NAME
 export WAKE_SOUND_ENTITY
 export TIMER_RING_ENTITY
