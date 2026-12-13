@@ -378,6 +378,9 @@ class RawAudioSerializer(FrameSerializer):
                 f"🔘 button cancel received ({dt:.1f}s after wake, "
                 f"reply_audio={self._reply_audio_since_wake})"
             )
+            # A device that lost its enrollment mode (a restart) reports the
+            # press as a cancel: it must still end a running session.
+            await self._call("enroll_stopped")
             if dt <= 12.0 and not self._reply_audio_since_wake:
                 await self._call("false_flag", "button", self._turn_from(data), 0)
         elif kind == "false_flag":

@@ -74,6 +74,7 @@ from app.enrollment import (
     EnrollmentConductor,
     get_enrollment_tool_definition,
     create_enrollment_tool_handler,
+    wait_until_idle,
     get_false_alarm_tool_definition,
     create_false_alarm_tool_handler,
 )
@@ -1066,6 +1067,13 @@ class Application:
                 return None
             return await self._play_owned(pcm, device_id, "coach", wait="finished")
         self.enrollment_conductor.play_owned = _coach_line
+
+        async def _assistant_quiet(device_id):
+            def phase():
+                connection = self.websocket_handler.resolve_device(device_id)
+                return getattr(getattr(connection, "phase_emitter", None), "current_phase", None)
+            await wait_until_idle(phase)
+        self.enrollment_conductor.wait_quiet = _assistant_quiet
         self.timer_registry.get_owner = lambda device_id: self._speaker_name(
             self.websocket_handler.resolve_device(device_id)
         )

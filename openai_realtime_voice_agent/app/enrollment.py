@@ -31,6 +31,27 @@ logger = logging.getLogger(__name__)
 ENROLL_DIR = "/share/voice-enrollment"
 
 
+# How long the assistant must be silent before the coach starts, and the most
+# the coach waits for that.
+QUIET_FOR_S = 0.6
+QUIET_TIMEOUT_S = 15.0
+QUIET_POLL_S = 0.1
+
+
+async def wait_until_idle(get_phase: Callable[[], Optional[str]]) -> bool:
+    """Wait until ``get_phase()`` has been idle (or unset) for QUIET_FOR_S.
+
+    Returns False when that took longer than QUIET_TIMEOUT_S."""
+    quiet = 0.0
+    for _ in range(round(QUIET_TIMEOUT_S / QUIET_POLL_S)):
+        quiet = quiet + QUIET_POLL_S if get_phase() in (None, "idle") else 0.0
+        if quiet >= QUIET_FOR_S - 1e-9:
+            return True
+        await asyncio.sleep(QUIET_POLL_S)
+    logger.warning("⚠️ the assistant did not go quiet; starting the enrollment coach anyway")
+    return False
+
+
 async def _set_wake_sound(on: bool) -> None:
     """Toggle the device's wake-chime switch during enrollment (best effort).
 
@@ -364,6 +385,9 @@ class EnrollmentConductor:
         # async callback(pcm, device_id) -> Optional[bool]: play one line
         # through the device's speaker owner; None = no owner, old path.
         self.play_owned = None
+        # async callback(device_id): returns once the assistant has finished
+        # its own reply, so the coach never talks over it.
+        self.wait_quiet = None
 
     @property
     def running(self):
@@ -508,6 +532,8 @@ class EnrollmentConductor:
                     pass
                 await self._finish()
                 return
+            if self.wait_quiet is not None:
+                await self.wait_quiet(self.device_id)
             self.recorder.start(person, self.device_id)
             await self.send_json({"type": "enroll", "mode": "start"}, self.device_id)
             await asyncio.sleep(0.8)

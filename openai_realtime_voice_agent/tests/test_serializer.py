@@ -69,6 +69,11 @@ class TestControlDispatch(unittest.IsolatedAsyncioTestCase):
         await self.ser.deserialize(b"\x00\x00" * 160)
         self.assertEqual([c[0] for c in self.calls], ["first_audio"])
 
+    async def test_button_cancel_also_ends_voice_training(self):
+        self.ser.set_enroll_stopped_handler(self.record("enroll_stopped"))
+        await self.send({"type": "button_cancel"})
+        self.assertEqual([c[0] for c in self.calls], ["enroll_stopped"])
+
     async def test_button_cancel_flags_only_fast_presses_before_any_reply(self):
         self.ser.set_button_cancel_handler(self.record("flag"))
         await self.send({"type": "wake", "turn": "t-9"})

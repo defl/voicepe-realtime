@@ -196,6 +196,11 @@ class PhaseEmitter(FrameProcessor):
         self.on_phase_sent = None
         self._bot_spoke_this_turn = False
 
+    @property
+    def current_phase(self):
+        """The last phase sent to the device, or None before the first."""
+        return self._current
+
     def note_wake(self) -> None:
         """Device woke (or a follow-up window closed without speech). Until the
         next real UserStartedSpeaking, any UserStoppedSpeaking is a dangling

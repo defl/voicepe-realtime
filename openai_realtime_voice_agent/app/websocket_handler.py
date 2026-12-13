@@ -1474,8 +1474,7 @@ class WebSocketHandler:
 
             if self.enrollment_conductor is not None:
                 async def _on_device_enroll_stopped():
-                    if self.enrollment_conductor.device_id == connection.device_id:
-                        await self.enrollment_conductor.stop()
+                    await self._stop_enrollment(connection.device_id)
                 serializer.set_enroll_stopped_handler(_on_device_enroll_stopped)
 
         return pipeline, runner, task
@@ -2044,6 +2043,10 @@ class WebSocketHandler:
                 if displaced.session_gate is not None:
                     displaced.session_gate.note_device_disconnected()
                 self._spawn(self._teardown_displaced(displaced), self._teardowns)
+                # The device came back without its enrollment mode, and the
+                # old connection is no longer the registered one, so its own
+                # cleanup will not end the session.
+                self._spawn(self._stop_enrollment(device_id), self._teardowns)
                 displaced = None
 
             if on_client_connected:
@@ -2075,11 +2078,7 @@ class WebSocketHandler:
                 )
             if removed:
                 self._release_recording(device_id)
-                if (
-                    self.enrollment_conductor is not None
-                    and self.enrollment_conductor.device_id == device_id
-                ):
-                    await self.enrollment_conductor.stop()
+                await self._stop_enrollment(device_id)
             elif not registered and connection.records_audio:
                 self._release_recording(device_id)
             if removed and on_client_disconnected:
@@ -2089,6 +2088,12 @@ class WebSocketHandler:
                     logger.warning(f"⚠️ disconnect callback for {device_id} failed: {e!r}")
             await self._teardown(connection)
             logger.info(f"🔌 device {device_id} disconnected ({len(self.devices)} remaining)")
+
+    async def _stop_enrollment(self, device_id: str) -> None:
+        """End the voice training running on this device, if there is one."""
+        conductor = self.enrollment_conductor
+        if conductor is not None and conductor.device_id == device_id:
+            await conductor.stop()
 
     def _note_link_lost(self, connection: DeviceConnection) -> None:
         """The link is gone: everything the speaker owner had not finished is

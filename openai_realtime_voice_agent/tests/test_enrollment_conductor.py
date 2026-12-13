@@ -2,7 +2,7 @@
 import asyncio
 import unittest
 
-from app.enrollment import EnrollmentConductor
+from app.enrollment import EnrollmentConductor, wait_until_idle
 
 
 class FakeRecorder:
@@ -94,6 +94,28 @@ class TestEnrollmentConductor(unittest.IsolatedAsyncioTestCase):
         c.device_id = "workshop"
         await c._run("sam")
         self.assertNotIn("render", events)
+
+    async def test_the_coach_waits_for_the_assistant_to_finish(self):
+        events = []
+        c = Conductor(events)
+        await c.prepare()
+
+        async def wait_quiet(device_id):
+            events.append(f"quiet {device_id}")
+        c.wait_quiet = wait_quiet
+        c.device_id = "workshop"
+        await c._run("sam")
+        self.assertLess(events.index("quiet workshop"), events.index("record"))
+        self.assertLess(events.index("quiet workshop"), events.index("start"))
+
+    async def test_quiet_means_idle_for_a_while_not_a_gap(self):
+        phases = ["replying"] * 5 + ["idle"] * 2 + ["replying"] * 5 + ["idle"] * 6
+        seen = iter(phases)
+        self.assertTrue(await wait_until_idle(lambda: next(seen)))
+        self.assertEqual(list(seen), [])
+
+    async def test_an_assistant_that_never_stops_does_not_block_forever(self):
+        self.assertFalse(await wait_until_idle(lambda: "replying"))
 
 
 if __name__ == "__main__":
